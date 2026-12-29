@@ -46,7 +46,7 @@ input{font:16px "DM Sans",sans-serif;min-height:44px;border:2px solid var(--ink)
 <header id="top"><h1><span id="who">Linda Land</span><small id="clock">Day 1</small></h1><span id="coins" class="px" aria-label="Coins">0</span>
 <button id="bMenu" aria-label="Menu and saving"></button><button id="spd" aria-label="Game speed">1x</button></header>
 <main id="stage"><canvas id="c" role="img" aria-label="Your isometric hotel room. Tap furniture, guests or the floor to act."></canvas>
-<div id="goal"></div><div id="act"></div><div id="place"><div id="near"></div><span class="row" style="flex-wrap:nowrap"><button id="bGo">Rooms</button><button id="bPet">Pets</button></span><button id="bOpen" role="switch" aria-checked="true">Guests<span id="sw"></span></button></div><div id="fade"></div><div id="menu" hidden></div><div id="toast" role="status" hidden></div></main>
+<div id="goal"></div><div id="act"></div><div id="place"><div id="near"></div><span class="row" style="flex-wrap:nowrap"><button id="bGo">Rooms</button><button id="bPet">Pets</button></span><button id="bOpen" role="switch" aria-checked="true">Guests<span id="sw"></span></button></div><div id="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button></div><div id="fade"></div><div id="menu" hidden></div><div id="toast" role="status" hidden></div></main>
 <style>
 #dock{background:linear-gradient(#1a6673,#0f3d47);border-top:3px solid var(--ink);padding:10px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 #dock>div{max-width:760px;margin:auto}
@@ -64,6 +64,7 @@ textarea{font:14px/1.35 ui-monospace,Menlo,Consolas,monospace;width:100%;border:
 #near{display:flex;gap:8px;width:100%;flex-wrap:wrap}#near button{background:#ffb3a3;font-size:15px;padding:4px 12px}
 .rm{display:grid;gap:7px;align-content:start}.rm .sd{min-height:44px;font-size:15px;background:#ffd9cf}.pal .st{padding:4px 10px;font-size:15px}
 @media(max-width:380px){#needs .ic{display:none}#place{gap:8px 6px}#place button{font-size:15px;padding:4px 8px}#sw{margin-left:5px}}
+#zoom{position:absolute;right:12px;bottom:78px;display:grid;gap:8px}#zoom button{width:44px;padding:0;font-size:26px;line-height:1}body.bld #zoom{bottom:12px}
 #fade{position:absolute;inset:0;background:#101a2c;pointer-events:none;opacity:0;z-index:2}#fade.go{animation:fd .5s}@keyframes fd{0%{opacity:1}35%{opacity:1}100%{opacity:0}}
 .tabs{flex-wrap:nowrap}.tabs .scroll{flex:1;margin:0;gap:6px;padding-bottom:5px}.tabs button{flex:none;padding:6px 10px;font-size:16px}
 .rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.rooms button{padding:6px;line-height:1.15;text-align:left;align-self:stretch}.rooms canvas{display:block;width:100%;height:92px;object-fit:contain;image-rendering:pixelated;margin-bottom:4px}.rooms small{font:13px "DM Sans",sans-serif;display:block}
@@ -605,7 +606,7 @@ function crowd(){const n=owned()?0:R0().up?1+(R()*2|0):3+(R()*3|0),g=G.map((_,i)
 const RK=['items','N','wall','floor','wp','fp','open','walls'];
 function go(id){if(id==S.at)return;closeMenu();const from=S.at;for(const p of ppl)endAct(p);if(owned())S.rooms[S.at]=Object.fromEntries(RK.map(k=>[k,S[k]]));
   const q=ROOM[id],k=S.rooms[id]||{items:tpl(id),N:q.N,wall:q.wall||0,floor:q.floor,wp:q.wp||0,fp:q.fp||0};if(q.own&&!S.rooms[id])k.items.forEach(i=>i.id=S.nid++);delete S.rooms[id];Object.assign(S,{open:1,walls:{}},k);S.at=id;S.party=0;ppl=[];if(q.own)tidy();
-  const back=doors().find(d=>d.to==from&&ROOM[from].up==id),m=back?mat(back):[0,door()];me.x=m[0];me.y=m[1];me.q=[];me.act=null;me.path=[];me.dir=back&&back.w=='B'?1:0;me.held=null;ppl=[me];zoo=[];fxs=[];S.pets.forEach(pal);crowd();spawnT=8;size();
+  const back=doors().find(d=>d.to==from&&ROOM[from].up==id),m=back?mat(back):[0,door()];me.x=m[0];me.y=m[1];me.q=[];me.act=null;me.path=[];me.dir=back&&back.w=='B'?1:0;me.held=null;ppl=[me];zoo=[];fxs=[];S.pets.forEach(pal);crowd();spawnT=8;size();if(cam.z>1)lookAt(me.x,me.y);
   const f=$('fade');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');toast(q.n);beep(392,.1);beep(587,.14,'square',.03,.1);save();refresh()}
 const enter=d=>d.to?go(d.to):roomsSheet();
 /* the nearest connected room with something for this need */
@@ -711,7 +712,7 @@ function clean(o){const n=(v,d,a=0,b=1e9)=>typeof v=='number'&&isFinite(v)?cl(v,
   if(has(o,'own'))s.own=['home',...new Set(arr(o.own).filter(k=>k!='home'&&has(ROOM,k)&&ROOM[k].own&&!ROOM[k].up))];s.rooms={};for(const[k,v]of Object.entries(obj(o.rooms)))if(has(ROOM,k)&&ROOM[k].own&&v)s.rooms[k]=room(v,ROOM[k]);
   if(has(o,'at')){s.at=has(ROOM,o.at)?o.at:'home';if(s.at!='home'&&!s.rooms.home)s.at='home'}return s}
 function swapIn(o){const was=S;keepPrev();try{if(!load(o))throw 0}catch(e){S=was;return false}
-  if(mode=='build'){mode='live';ghost=sel=null;$('home').hidden=false;$('build').hidden=true;$('place').hidden=false}S.made=1;boot2();$('sheet').hidden=true;$('sheet').innerHTML='';save();toast(`Welcome back, ${S.name}. Your game is loaded.`);ding();return true}
+  if(mode=='build'){document.body.classList.remove('bld');mode='live';ghost=sel=null;$('home').hidden=false;$('build').hidden=true;$('place').hidden=false}S.made=1;boot2();$('sheet').hidden=true;$('sheet').innerHTML='';save();toast(`Welcome back, ${S.name}. Your game is loaded.`);ding();return true}
 async function menuSheet(){const g=(k)=>{try{const o=JSON.parse(fetch_(k));return o&&o.items?o:null}catch(e){return null}},when=o=>o.t?new Date(o.t).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'earlier',B_=S.made?[['prev','Game before the last load or restart'],['b1','Automatic copy'],['b2','Older automatic copy']].map(([k,n])=>[k,n,g(KEY+'-'+k)]).filter(a=>a[2]):[];
   const loadBox=`<h3 class="px">Load a save</h3><textarea id="ldt" rows="3" aria-label="Paste a save code" placeholder="Paste your save text here"></textarea><div class="row"><button id="ldb" class="go">Load this save</button><label class="fbtn">Open a save file<input type="file" id="ldf" accept=".txt,text/plain"></label></div>`;
   sheet(S.made?'Menu':'Load a save',(S.made?`<p id="svs">${saveOK?'Your game saves by itself on this device, every few seconds.':'<b>This browser is blocking saves.</b> Copy your save code before you close the game.'}</p><h3 class="px">Your save code</h3><p>This text is your whole game. Keep it in your notes, a message or an email.</p><textarea id="svt" rows="5" readonly aria-label="Your save code"></textarea><div class="row"><button id="svc" class="go">Copy save code</button><button id="svd" hidden>Download as text file</button></div>`:'')+loadBox+(B_.length?`<h3 class="px">Copies on this device</h3>${B_.map(([k,n,o])=>`<div class="head"><span>${n}<br><small style="font-size:14px">${esc(String(o.name).slice(0,14))}, day ${o.day|0}, ${esc(when(o))}</small></span><button data-bk="${k}">Load</button></div>`).join('')}`:'')+(S.made?`<h3 class="px">Settings</h3><button id="snd" aria-pressed="${!!S.snd}">Sound is ${S.snd?'on':'off'}</button>`:''));
@@ -759,9 +760,19 @@ function paintOrder(L){const flat=L.filter(l=>!l[2]&&!l[3]).sort((a,b)=>a[0]-b[0
   flat.forEach(l=>{out.push(l);for(const k of kids)if(k[3]==l[4])out.push(k)});B_.forEach(visit);return out}
 /* ---------- drawing ---------- */
 const cv=$('c'),ctx=cv.getContext('2d');let buf=mk(10,10),bg=buf.getContext('2d'),room=null,roomKey='',W=0,H=0,sc=2,ox=0,oy=0,dpr=1;
+/* camera: z is the zoom, x and y shift the view in game pixels */
+const cam={z:1,x:0,y:0},ZMAX=4;let sc0=2,H0=0;
 function size(){dpr=Math.min(3,devicePixelRatio||1);const b=$('stage').getBoundingClientRect(),w=Math.max(1,Math.round(b.width*dpr)),h=Math.max(1,Math.round(b.height*dpr));if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}
-  sc=Math.max(1,Math.floor(Math.min(w/(S.N*32+20),h/(S.N*16+100))));W=Math.ceil(w/sc);H=Math.ceil(h/sc);if(buf.width!=W||buf.height!=H){buf.width=W;buf.height=H}
-  ox=W>>1;oy=Math.max(68,Math.round((H-(S.N*16+74))/2)+68-(mode=='live'?Math.round(38*dpr/sc):0));roomKey=''}
+  sc0=Math.max(1,Math.floor(Math.min(w/(S.N*32+20),h/(S.N*16+100))));view()}
+function view(){const w=cv.width,h=cv.height,q=dpr>=2?1:.5,N=S.N;if(cam.z<1.02)cam.z=1,cam.x=cam.y=0;cam.z=Math.min(cam.z,ZMAX);sc=Math.max(sc0,Math.round(sc0*cam.z/q)*q);W=Math.ceil(w/sc);H=Math.ceil(h/sc);if(buf.width!=W||buf.height!=H){buf.width=W;buf.height=H}
+  H0=Math.ceil(h/sc0);const top=Math.max(68,Math.round((H0-(N*16+74))/2)+68-(mode=='live'?Math.round(38*dpr/sc0):0)),bx=W/2,by=top*H/H0;
+  // the room can be moved around but never lost off the screen
+  cam.x=cl(cam.x,-N*16,N*16);cam.y=cl(cam.y,H/2-by-N*16,H/2-by+58);if(cam.z==1)cam.x=cam.y=0;ox=Math.round(bx+cam.x);oy=Math.round(by+cam.y);
+  $('zo').disabled=cam.z<=1;$('zi').disabled=cam.z>=ZMAX}
+/* zoom while keeping the spot under (px,py) on the glass where it is */
+function zoomAt(px,py,z){const lx=px/sc-W/2-cam.x,ly=py/sc-oy;cam.z=cl(z,1,ZMAX);view();if(cam.z>1){cam.x=px/sc-W/2-lx;cam.y+=py/sc-oy-ly;view()}}
+function lookAt(x,y){const p=iso(x+.5,y+.5,16);cam.x=-p[0];cam.y+=H*.45-(p[1]+oy);view()}
+
 const SKY=[[0,'#101a3c','#28406e'],[5,'#1b2750','#5b5a86'],[7,'#6fb6d8','#ffc08a'],[10,'#58b9de','#c6ecec'],[17,'#58b0d8','#ffe2ae'],[19.5,'#3d5f9a','#ff8f6b'],[21,'#16224a','#46507e'],[24,'#101a3c','#28406e']];
 function sky(){const h=S.min/60;let i=0;while(SKY[i+1][0]<=h&&i<SKY.length-2)i++;const a=SKY[i],b=SKY[i+1],t=cl((h-a[0])/(b[0]-a[0]),0,1);return[mix(a[1],b[1],t),mix(a[2],b[2],t)]}
 function drawSky(g,now){if(R0().dim){for(let y=0;y<H;y+=8){g.fillStyle='#34264f';g.fillRect(0,y,W,8);g.fillStyle='#2a1e42';g.fillRect(0,y,W,1);for(let x=(y/8%2)*10;x<W;x+=20)g.fillRect(x,y,1,8)}return}
@@ -773,7 +784,7 @@ function drawSky(g,now){if(R0().dim){for(let y=0;y<H;y+=8){g.fillStyle='#34264f'
   const c1=mix(b,'#ffffff',nt?.14:.75),c2=mix(b,'#8f9fc0',nt?.1:.22);for(let i=0;i<5;i++){const z=1+(i%3)*.35,x=((i*W*.31+now/(700-i*70))%(W+130))-80|0,y=H*(.07+i*.085)|0;for(const[u,v,w,h]of[[0,8,58,6],[8,3,22,8],[22,-3,20,14],[38,2,14,9]]){g.fillStyle=c2;g.fillRect(x+u*z|0,y+(v+2)*z|0,w*z|0,h*z|0)}for(const[u,v,w,h]of[[0,8,58,4],[8,3,22,6],[22,-3,20,10],[38,2,14,7]]){g.fillStyle=c1;g.fillRect(x+u*z|0,y+v*z|0,w*z|0,h*z|0)}}
   if(!nt){g.fillStyle=mix(b,'#1b2438',.6);for(let i=0;i<4;i++){const x=((now/55+i*23+(i>2?120:0))%(W+80))-40|0,y=H*.16+(i%2)*9+Math.sin(now/700+i)*4|0,f=Math.floor(now/180+i)%2;g.fillRect(x,y,2,1);g.fillRect(x-3,y-(f?2:0),3,1);g.fillRect(x+2,y-(f?2:0),3,1)}}
   for(const[k,t]of[[0,.3],[1,.52]]){const col=mix(b,nt?'#141d3d':'#2c5a72',t),lt=mix(col,'#ffffff',.12);for(let i=0,x=-6;x<W;i++){const w=18+(i*37+k*13)%20,h=(H*(.2-k*.06)|0)+(i*29+k*17)%46,y=H-h;g.fillStyle=col;g.fillRect(x,y,w,h);g.fillStyle=lt;g.fillRect(x,y,2,h);g.fillRect(x,y,w,1);if(i%4==1){g.fillStyle=col;g.fillRect(x+(w>>1),y-9,1,9);g.fillRect(x+(w>>1)-3,y-3,7,3)}g.fillStyle=nt?'#ffd97a':mix(col,'#ffffff',.25);for(let r=0;r<h/9;r++)for(let c=0;c<w/7-1;c++)if((i*7+r*5+c*3+k)%4==0)g.fillRect(x+4+c*7,y+5+r*9,3,4);x+=w+2-k}}}
-function drawRoom(){const Q=R0(),k=[S.at,S.N,S.wall,S.floor,S.wp,S.fp,W,H,isNight()].join();if(k==roomKey)return;roomKey=k;room=mk(W,H);const g=room.getContext('2d'),N=S.N,P=(x,y,z=0)=>{const p=iso(x,y,z);return[p[0]+ox,p[1]+oy]},w=typeof S.wall=='string'?S.wall:WALL[S.wall]||WALL[0],f=typeof S.floor=='string'?S.floor:FLOOR[S.floor]||FLOOR[0],Z=62;
+function drawRoom(){const Q=R0(),W=S.N*32+24,H=74+S.N*16+H0+60,ox=W>>1,oy=74,k=[S.at,S.N,S.wall,S.floor,S.wp,S.fp,W,H,isNight()].join();if(k==roomKey)return;roomKey=k;room=mk(W,H);const g=room.getContext('2d'),N=S.N,P=(x,y,z=0)=>{const p=iso(x,y,z);return[p[0]+ox,p[1]+oy]},w=typeof S.wall=='string'?S.wall:WALL[S.wall]||WALL[0],f=typeof S.floor=='string'?S.floor:FLOOR[S.floor]||FLOOR[0],Z=62;
   const X=(a,b,z0,z1,c)=>poly(g,[P(a,0,z0),P(b,0,z0),P(b,0,z1),P(a,0,z1)],c),Y=(a,b,z0,z1,c)=>poly(g,[P(0,a,z0),P(0,b,z0),P(0,b,z1),P(0,a,z1)],c),T=(x,y,a,b,c)=>poly(g,[P(x,y),P(x+a,y),P(x+a,y+b),P(x,y+b)],c);
   poly(g,[P(0,N),P(N,N),P(N,N,-10),P(0,N,-10)],dark(f,.35));poly(g,[P(N,0),P(N,N),P(N,N,-10),P(N,0,-10)],dark(f,.55));
   // the building (or the ground) under the room
@@ -820,7 +831,7 @@ function drawPet(g,z,now){const mv=z.path.length&&!z.held,b=z.bed,x=(b?b.x:z.x)+
   if(!b){g.fillStyle='rgba(20,20,50,.28)';g.fillRect(X-9,Y-1,18,3)}g.save();g.translate(X,Y-31-h+(b?3:0));if(z.dir==1||z.dir==2)g.scale(-1,1);g.drawImage(s,-17,0);g.restore();z.box=[X-13,Y-26,26,30]}
 const halo={};function rim(id,r,c){const k=id+r+c;if(halo[k])return halo[k];const s=spr(id,r),w=s.c.width+6,h=s.c.height+6,t=mk(w,h),g=t.getContext('2d');for(const[a,b]of[[0,3],[6,3],[3,0],[3,6],[1,1],[5,1],[1,5],[5,5]])g.drawImage(s.c,a,b);g.globalCompositeOperation='source-in';g.fillStyle=c;g.fillRect(0,0,w,h);return halo[k]=t}
 const keyOf=i=>{const[w,d]=dim(i),f=F[i.t];return f.wall?-120:f.flat?-99+i.id/1e4:f.low?-90:i.x+w/2+i.y+d/2};
-function draw(now){const g=bg;drawSky(g,now);drawRoom();g.drawImage(room,0,0);windows(g);
+function draw(now){const g=bg;drawSky(g,now);drawRoom();g.drawImage(room,ox-(room.width>>1),oy-74);windows(g);
   const put=(i,al=1)=>{const s=spr(i.t,i.r),q=iso(i.x,i.y);g.globalAlpha=al;g.drawImage(s.c,q[0]+ox-s.ox,q[1]+oy-s.oy);g.globalAlpha=1};
   const tile=(x,y,c)=>poly(g,[[x,y],[x+1,y],[x+1,y+1],[x,y+1]].map(p=>{const q=iso(...p);return[q[0]+ox,q[1]+oy]}),c);
   const edge=(o,c,t)=>{const[w,d]=dim(o),q=(a,b)=>{const v=iso(o.x+a,o.y+b);return[v[0]+ox,v[1]+oy]},m=t/16;poly(g,[q(0,0),q(w,0),q(w,m),q(0,m)],c);poly(g,[q(0,d-m),q(w,d-m),q(w,d),q(0,d)],c);poly(g,[q(0,0),q(m,0),q(m,d),q(0,d)],c);poly(g,[q(w-m,0),q(w,0),q(w,d),q(w-m,d)],c)},
@@ -839,8 +850,8 @@ function draw(now){const g=bg;drawSky(g,now);drawRoom();g.drawImage(room,0,0);wi
   // crisp text layer
   ctx.textAlign='center';ctx.textBaseline='middle';
   for(const f of fxs)if(f.t){const q=iso(f.x,f.y,f.z+(1-f.l)*20);ctx.font=`700 ${18*dpr}px "Pixelify Sans",sans-serif`;ctx.lineWidth=4*dpr;ctx.strokeStyle='#1b2438';ctx.lineJoin='round';ctx.fillStyle=f.t=='♥'?'#ff7a8a':'#ffe27a';const X=(q[0]+ox)*sc,Y=(q[1]+oy)*sc;ctx.strokeText(f.t,X,Y);ctx.fillText(f.t,X,Y)}
-  if(mode=='live')for(const o of doors()){if(!o.to)continue;const q=o.w=='L'?iso(0,o.p+.5,58):iso(o.p+.5,0,58),t=ROOM[o.to].n;ctx.font=`600 ${13*dpr}px "DM Sans",sans-serif`;const w=ctx.measureText(t).width+14*dpr,X=cl((q[0]+ox)*sc,w/2+4*dpr,cv.width-w/2-4*dpr),Y=(q[1]+oy)*sc;ctx.fillStyle='#1b2438';ctx.beginPath();ctx.roundRect(X-w/2,Y-11*dpr,w,21*dpr,5*dpr);ctx.fill();ctx.fillStyle='#ffe9a8';ctx.fillText(t,X,Y)}
-  const placed=[];for(const p of[...zoo,...ppl])if(p.say&&p.box){if(p.say.u<now){p.say=null;continue}ctx.font=`600 ${14*dpr}px "DM Sans",sans-serif`;const lim=190*dpr,ls=[''];for(const w of(p.name+': '+p.say.t).split(' ')){const t=ls.at(-1)+(ls.at(-1)?' ':'')+w;if(ctx.measureText(t).width>lim&&ls.at(-1))ls.push(w);else ls[ls.length-1]=t}
+  if(mode=='live')for(const o of doors()){if(!o.to)continue;const q=o.w=='L'?iso(0,o.p+.5,58):iso(o.p+.5,0,58),t=ROOM[o.to].n;if((q[0]+ox)*sc<0||(q[0]+ox)*sc>cv.width)continue;ctx.font=`600 ${13*dpr}px "DM Sans",sans-serif`;const w=ctx.measureText(t).width+14*dpr,X=cl((q[0]+ox)*sc,w/2+4*dpr,cv.width-w/2-4*dpr),Y=(q[1]+oy)*sc;ctx.fillStyle='#1b2438';ctx.beginPath();ctx.roundRect(X-w/2,Y-11*dpr,w,21*dpr,5*dpr);ctx.fill();ctx.fillStyle='#ffe9a8';ctx.fillText(t,X,Y)}
+  const placed=[];for(const p of[...zoo,...ppl])if(p.say&&p.box){if(p.say.u<now){p.say=null;continue}if(p.box[0]+30<0||p.box[0]-10>W||p.box[1]>H||p.box[1]+46<0)continue;ctx.font=`600 ${14*dpr}px "DM Sans",sans-serif`;const lim=190*dpr,ls=[''];for(const w of(p.name+': '+p.say.t).split(' ')){const t=ls.at(-1)+(ls.at(-1)?' ':'')+w;if(ctx.measureText(t).width>lim&&ls.at(-1))ls.push(w);else ls[ls.length-1]=t}
     const bw=Math.max(...ls.map(l=>ctx.measureText(l).width))+18*dpr,lh=18*dpr,bh=ls.length*lh+10*dpr,hx=(p.box[0]+10)*sc,X=cl(hx,bw/2+6*dpr,Math.max(bw/2+6*dpr,cv.width-bw/2-6*dpr));let Y=Math.max(6*dpr,p.box[1]*sc-bh-(p.me?16:6)*sc);
     for(let n=0;n<5;n++){const o=placed.find(o=>Math.abs(o[0]-X)<(o[2]+bw)/2+6*dpr&&Y<o[1]+o[3]+8*dpr&&Y+bh+8*dpr>o[1]);if(!o)break;Y=o[1]-bh-10*dpr}placed.push([X,Y,bw,bh]);
     ctx.fillStyle='#1b2438';ctx.beginPath();ctx.roundRect(X-bw/2-2*dpr,Y-2*dpr,bw+4*dpr,bh+4*dpr,8*dpr);ctx.fill();ctx.fillRect(cl(hx,X-bw/2+10*dpr,X+bw/2-10*dpr)-4*dpr,Y+bh,8*dpr,6*dpr);ctx.fillStyle=p.me?'#ffe9a8':'#ffffff';ctx.beginPath();ctx.roundRect(X-bw/2,Y,bw,bh,6*dpr);ctx.fill();ctx.fillStyle='#1b2438';ls.forEach((l,i)=>ctx.fillText(l,X,Y+5*dpr+lh*(i+.5)))}}
@@ -857,8 +868,8 @@ function findSpot(i){const was=blocked();for(const r of[i.r,1-i.r])for(let y=0;y
 function tidy(){for(const i of[...S.items])if(!fits(i,i,0)){S.items.splice(S.items.indexOf(i),1);const c=findSpot(i);if(c)S.items.push(c);else S.coins+=F[i.t].c}}
 function clampG(){if(F[ghost.t].wall)ghost[ghost.r?'x':'y']=0;const[w,d]=dim(ghost);ghost.x=cl(ghost.x,0,S.N-w);ghost.y=cl(ghost.y,0,S.N-d)}
 function newGhost(t){sel=null;ghost={t,x:0,y:0,r:0};const c=(S.N/2)|0;let best=1e9,b=[c,0],wl=F[t].wall;if(!wl)b=[c,c];for(let x=0;x<S.N;x++)for(let y=0;y<(wl?1:S.N);y++){ghost.x=x;ghost.y=y;const v=Math.abs(x-c)+Math.abs(y-c);if(v<best&&fits(ghost)){best=v;b=[x,y]}}[ghost.x,ghost.y]=b;buildUI()}
-function openBuild(){drag=null;undo=[];if(!owned())return toast('You can only decorate rooms you own.');$('place').hidden=true;for(const p of ppl){endAct(p);p.q=[];p.held=null;p.x=Math.round(p.x);p.y=Math.round(p.y)}mode='build';closeMenu();$('home').hidden=true;$('build').hidden=false;buildUI()}
-function closeBuild(){$('place').hidden=false;zoo=[];S.pets.forEach(pal);if(!free(Math.round(me.x),Math.round(me.y)))[me.x,me.y]=freeTiles()[0]||[0,door()];mode='live';ghost=sel=null;$('home').hidden=false;$('build').hidden=true;save();refresh()}
+function openBuild(){drag=null;undo=[];if(!owned())return toast('You can only decorate rooms you own.');$('place').hidden=true;for(const p of ppl){endAct(p);p.q=[];p.held=null;p.x=Math.round(p.x);p.y=Math.round(p.y)}mode='build';document.body.classList.add('bld');closeMenu();$('home').hidden=true;$('build').hidden=false;buildUI()}
+function closeBuild(){$('place').hidden=false;zoo=[];S.pets.forEach(pal);if(!free(Math.round(me.x),Math.round(me.y)))[me.x,me.y]=freeTiles()[0]||[0,door()];document.body.classList.remove('bld');mode='live';ghost=sel=null;$('home').hidden=false;$('build').hidden=true;save();refresh()}
 function thumb(cv2,id){const s=spr(id,0),d=s.m,w=s.c.width,h=s.c.height;let a=w,b=h,c=0,e=0;for(let i=3;i<d.length;i+=4)if(d[i]){const p=i>>2,x=p%w,y=p/w|0;a=Math.min(a,x);c=Math.max(c,x);b=Math.min(b,y);e=Math.max(e,y)}const W_=Math.max(c-a+1,40),H_=Math.max(e-b+1,32);cv2.width=W_;cv2.height=H_;cv2.getContext('2d').drawImage(s.c,Math.round((W_-(c-a+1))/2)-a,Math.round((H_-(e-b+1))/2)-b)}
 let lastTab='',lastX=0;
 function buildUI(){const e=$('build');
@@ -887,6 +898,23 @@ function openMenu(px,py,title,list){const m=$('menu');m.innerHTML=`<b>${esc(titl
 const queue=a=>{if(me.act&&!me.act.on&&!me.act.i&&!me.act.p&&!me.act.z){me.act=null;me.path=[]}if(me.q.length>4)return toast('That is plenty to do already.');me.q.push(a);if(!speed){speed=1;refresh()}acts()};
 function hit(x,y){const l=S.items.map(i=>[keyOf(i),i]).sort((a,b)=>b[0]-a[0]);for(const[,i]of l){const s=spr(i.t,i.r),q=iso(i.x,i.y),a=Math.floor(x-(q[0]+ox-s.ox)),b=Math.floor(y-(q[1]+oy-s.oy));if(a>=0&&b>=0&&a<s.c.width&&b<s.c.height&&s.m[(b*s.c.width+a)*4+3])return i}}
 let drag=null;
+/* ---------- zooming and looking around: two fingers pinch, one finger drags, mouse wheel zooms ---------- */
+const pts=new Map();let gest=null,held1=null,busy=false;
+const at_=e=>{const b=cv.getBoundingClientRect();return[(e.clientX-b.left)*dpr,(e.clientY-b.top)*dpr]},two=()=>{const[a,b]=[...pts.values()];return{d:Math.max(20,Math.hypot(a[0]-b[0],a[1]-b[1])),x:(a[0]+b[0])/2,y:(a[1]+b[1])/2}};
+{const st=$('stage'),on=(t,f)=>st.addEventListener(t,f,{capture:true,passive:false});
+on('pointerdown',e=>{if(e.target!=cv)return;if(e.isPrimary)pts.clear(),busy=false,gest=null;pts.set(e.pointerId,at_(e));
+  if(pts.size>1){const p=two();gest={...p,z:cam.z};held1=null;busy=true;drag=null;if(stroke){if(stroke.log.length)endStroke();else stroke=null}closeMenu();e.stopPropagation()}else held1={p:at_(e),x:cam.x,y:cam.y,on:false}});
+on('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,at_(e));
+  if(gest&&pts.size>1){const p=two();zoomAt(gest.x,gest.y,gest.z*p.d/gest.d);if(cam.z>1){cam.x+=(p.x-gest.x)/sc;cam.y+=(p.y-gest.y)/sc;view()}gest={d:gest.d,z:gest.z,x:p.x,y:p.y};e.stopPropagation();return}
+  if(busy){e.stopPropagation();return}
+  if(held1&&cam.z>1&&(mode=='live'||!drag&&!stroke&&tab!='Walls')){const p=at_(e),dx=p[0]-held1.p[0],dy=p[1]-held1.p[1];if(!held1.on){if(Math.hypot(dx,dy)<9*dpr)return;held1.on=true;closeMenu();try{cv.setPointerCapture(e.pointerId)}catch(_){}}cam.x=held1.x+dx/sc;cam.y=held1.y+dy/sc;view();e.stopPropagation()}});
+const end=e=>{if(!pts.delete(e.pointerId))return;const eat=busy||held1&&held1.on;if(pts.size<2)gest=null;if(!pts.size){busy=false;held1=null}if(eat)e.stopPropagation()};on('pointerup',end);on('pointercancel',end);
+on('wheel',e=>{if(e.target!=cv)return;e.preventDefault();const p=at_(e);zoomAt(p[0],p[1],cam.z*Math.exp(-cl(e.deltaY,-120,120)/300))});
+// iPhones would otherwise zoom the whole page
+for(const t of['gesturestart','gesturechange'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+const by=k=>()=>{const q=dpr>=2?1:.5,s0=sc;let z=cam.z*k;zoomAt(cv.width/2,cv.height*.45,z);for(let i=0;i<9&&sc==s0&&cam.z>1&&cam.z<ZMAX;i++)zoomAt(cv.width/2,cv.height*.45,cam.z+(k>1?1:-1)*q/sc0)};$('zi').onclick=()=>{const w=cam.z==1;by(1.45)();if(w&&mode=='live')lookAt(me.x,me.y)};$('zo').onclick=by(1/1.45)}
+/* when zoomed in, follow the player as they walk */
+function follow(d){if(cam.z<=1||mode!='live'||pts.size||!me.path.length)return;const p=iso(me.x+.5,me.y+.5,16),X=p[0]+ox,Y=p[1]+oy,k=Math.min(1,d*4),a=X<W*.28?W*.28-X:X>W*.72?W*.72-X:0,b=Y<H*.28?H*.28-Y:Y>H*.6?H*.6-Y:0;if(a||b){cam.x+=a*k;cam.y+=b*k;view()}}
 const spotAt=e=>{const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*dpr/sc,y=(e.clientY-b.top)*dpr/sc,u=(x-ox)/16,v=(y-oy)/8;return{x,y,fx:(u+v)/2,fy:(v-u)/2}};
 cv.addEventListener('pointerdown',e=>{if(mode!='build')return;const s=spotAt(e);if(tab=='Walls'&&!ghost&&!sel){const w=edgeAt(s);if(w){stroke={from:w,log:[],was:blocked(),sx:e.clientX,sy:e.clientY,e0:w};try{cv.setPointerCapture(e.pointerId)}catch(_){}}return}const h=hit(s.x,s.y);let g=ghost;
   if(g){const q=spr(g.t,g.r),p=iso(g.x,g.y),a=Math.floor(s.x-(p[0]+ox-q.ox)),b=Math.floor(s.y-(p[1]+oy-q.oy)),[w,d]=dim(g),on=a>=0&&b>=0&&a<q.c.width&&b<q.c.height&&q.m[(b*q.c.width+a)*4+3]||s.fx>=g.x&&s.fy>=g.y&&s.fx<g.x+w&&s.fy<g.y+d;if(!on)return}
@@ -966,7 +994,7 @@ $('bOpen').onclick=()=>{S.open=S.open?0:1;if(!S.open){S.party=0;for(const p of p
 $('bGo').onclick=roomsSheet;$('bPet').onclick=petsSheet;
 $('bMe').onclick=()=>editor();
 /* ---------- run ---------- */
-let hudT=0;function loop(now){const d=Math.min(.1,(now-last)/1000||0);last=now;if(S.made&&$('sheet').hidden)tick(d);for(const f of fxs)f.l-=d*(f.t?.6:1);fxs=fxs.filter(f=>f.l>0);draw(now);hudT+=d;if(hudT>.15){hudT=0;hud()}saveT+=d;if(saveT>5){saveT=0;save()}requestAnimationFrame(loop)}
+let hudT=0;function loop(now){const d=Math.min(.1,(now-last)/1000||0);last=now;if(S.made&&$('sheet').hidden)tick(d);for(const f of fxs)f.l-=d*(f.t?.6:1);fxs=fxs.filter(f=>f.l>0);follow(d);draw(now);hudT+=d;if(hudT>.15){hudT=0;hud()}saveT+=d;if(saveT>5){saveT=0;save()}requestAnimationFrame(loop)}
 function boot2(){G[DAN].l={...DANL,...S.danL};G[DAN].n=S.danN||'Dan';me=person({me:1,x:4,y:4,look:S.look,name:S.name,dir:1});ppl=[me];zoo=[];if(!free(4,4)){const r=[];for(let x=0;x<S.N;x++)for(let y=0;y<S.N;y++)if(free(x,y))r.push([x,y]);[me.x,me.y]=r[0]||[0,door()]}
   S.pets.forEach(pal);crowd();if(!S.made&&free(6,5))ppl.push(person({g:0,look:G[0].l,name:G[0].n,x:6,y:5,dir:1,stay:300}));speed=1;size();refresh();if(!S.made)editor();else{$('sheet').hidden=true}}
 function load(s){if(s&&s.v==1&&Array.isArray(s.items)){const b=fresh();s=clean(s);S={...b,...s,need:{...b.need,...s.need},sk:{...b.sk,...s.sk},st:{...b.st,...s.st}};if(!s.at){S.done=[...Array(s.goal|0).keys()];if(S.name=='Alex')S.name='Linda';S.items.push({id:S.nid++,t:'poster',x:0,y:1,r:1},{id:S.nid++,t:'modern',x:0,y:3,r:1})}
