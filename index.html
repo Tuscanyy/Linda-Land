@@ -51,8 +51,9 @@ input{font:16px "DM Sans",sans-serif;min-height:44px;border:2px solid var(--ink)
 <header id="top"><button id="mood" aria-label="Mood"></button><h1><span id="who">Linda Land</span><small id="clock">Day 1</small></h1><span id="coins" class="px" aria-label="Coins">0</span>
 <button id="bMenu" aria-label="Menu and saving"></button><button id="spd" aria-label="Game speed">1x</button></header>
 <div id="tabs"><div id="near" aria-label="Rooms next to each other"></div></div>
+<button id="goal"></button>
 <main id="stage"><canvas id="c" role="img" aria-label="Your isometric hotel room. Tap furniture, guests or the floor to act."></canvas>
-<div id="hudl"><button id="goal" aria-label="Goals and tasks"></button><div id="act"></div></div><div id="place" hidden><button id="wx"></button><button id="gx" hidden></button><button id="bPh"></button></div><div id="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button></div><div id="fade"></div><div id="drive" hidden><canvas id="drc"></canvas><p id="drt" class="px"></p></div><div id="menu" hidden></div><div id="toast" role="status" hidden></div></main>
+<div id="hudl"><div id="act"></div></div><div id="place" hidden><button id="wx"></button><button id="gx" hidden></button><button id="bPh"></button></div><div id="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button></div><div id="fade"></div><div id="drive" hidden><canvas id="drc"></canvas><p id="drt" class="px"></p></div><div id="menu" hidden></div><div id="toast" role="status" hidden></div></main>
 <style>
 #dock{background:linear-gradient(#1a6673,#0f3d47);border-top:3px solid var(--ink);padding:10px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 #dock>div{max-width:760px;margin:auto}
@@ -121,8 +122,8 @@ textarea{font:14px/1.35 ui-monospace,Menlo,Consolas,monospace;width:100%;border:
 #near button.on{background:var(--paper);color:var(--ink);font-weight:700}#near button:active{transform:none}#near .car{background:#a9e3e6;color:var(--ink)}
 #place{display:none!important}
 #hudl{left:10px;right:10px;top:10px;max-width:none;display:block}
-#goal,#act{max-width:100%}#goal{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:7px 11px;font-size:14px}#goal b{display:inline;margin-right:7px}#goal u{height:5px}
-.busy_ #goal{display:none}#act{position:static;flex-direction:row;gap:7px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;pointer-events:auto;width:max-content}#act::-webkit-scrollbar{display:none}#act button{flex:none;min-height:40px;padding:5px 11px;font-size:15px;white-space:nowrap}#act button+button{background:#dbe9e8}.bld #hudl{display:none}
+#act{max-width:100%}#goal{display:block;width:100%;flex:none;max-width:none;min-height:0;text-align:left;border:0;border-bottom:3px solid var(--ink);border-radius:0;box-shadow:none;background:var(--paper);color:var(--ink);padding:7px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));font-size:14.5px;line-height:1.25;white-space:normal;z-index:1}#goal:active{transform:none;box-shadow:none;background:#ffe9a8}#goal b{display:inline;margin-right:7px}#goal u{height:5px;margin-top:4px}body.pho #goal{display:none}body.bld #goal{border-top:3px solid var(--ink)}@media(max-height:480px){#goal{padding-top:3px;padding-bottom:4px;font-size:13px}}
+#act{position:static;flex-direction:row;gap:7px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;pointer-events:auto;width:max-content}#act::-webkit-scrollbar{display:none}#act button{flex:none;min-height:40px;padding:5px 11px;font-size:15px;white-space:nowrap}#act button+button{background:#dbe9e8}.bld #hudl{display:none}
 #toast{bottom:12px}
 #zoom{bottom:12px}@media(pointer:coarse){#zoom{display:none}}
 #dock{padding-top:8px;padding-bottom:max(9px,env(safe-area-inset-bottom))}
